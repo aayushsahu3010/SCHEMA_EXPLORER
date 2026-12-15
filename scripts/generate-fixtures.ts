@@ -1,5 +1,7 @@
-import * as X from 'xlsx'
+﻿import * as X from 'xlsx'
 import {mkdirSync,writeFileSync} from 'node:fs'
+import * as fs from 'node:fs'
+X.set_fs(fs)
 const dir='tests/fixtures/'
 mkdirSync(dir,{recursive:true})
 const headers=['schema_name','table_name','geometry_column','geometry_type','srid','column_details','created_at','updated_at','owner']
@@ -14,9 +16,10 @@ if(multi)X.utils.book_append_sheet(b,X.utils.aoa_to_sheet([['TEST DATA'],['notes
 X.utils.book_append_sheet(b,X.utils.aoa_to_sheet([headers,...rows]),'TEST DATA')
 if(multi)X.utils.book_append_sheet(b,X.utils.aoa_to_sheet([['extra']]),'Other')
 X.writeFile(b,dir+name+'_TEST_FIXTURE.xlsx')
-if(name==='small_valid')X.writeFile(b,dir+name+'_TEST_FIXTURE.xls')
+if(name==='small_valid')X.writeFile(b,dir+name+'_TEST_FIXTURE.xls',{bookSST:true})
 }
 book('small_valid',small);book('multi_sheet',small,true)
 book('edge_cases',[small[0],small[0],['area_0','layer_0','center','POINT',4326,'{"id":{"type":"text"}}'],['a','broken','','odd','x','[bad','invalid'],[],['','missing'],['a','empty'],['a','encoded','','','',JSON.stringify(JSON.stringify([{attname:'ref',typname:'int',foreign_key:'area_0.layer_0.id',custom:{x:2}}]))],['a','orphan','','','','[{"name":"k","foreign_key":"z.t"}]']])
 writeFileSync(dir+'renamed_headers_TEST_FIXTURE.csv',X.utils.sheet_to_csv(X.utils.aoa_to_sheet([['namespace_custom','relation_custom','geom_column','geometry','epsg','details','created','updated','owner'],...small])))
 book('large_synthetic',sample(2000,30))
+
