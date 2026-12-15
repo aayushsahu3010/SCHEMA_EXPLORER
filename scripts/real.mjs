@@ -22,7 +22,7 @@ await p.locator('.preview').waitFor()
 async function run(){await p.getByRole('button',{name:/Import \d+ rows/}).click();await txt('Import issues').waitFor({timeout:60000})}
 p.on('dialog',d=>d.accept())
 try{
-await p.goto('http://localhost:4173/')
+await p.goto('http://localhost:4173/#/import')
 await txt('Browse files').waitFor()
 await p.screenshot({path:process.env.TEMP+'/geo-home.png'})
 await upload(process.argv[2]);await run()

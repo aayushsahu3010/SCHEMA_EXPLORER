@@ -34,6 +34,7 @@
     "zod": "4.6.7",
     "zustand": "5.1.0"
   },
+  
   "private": true,
   "devDependencies": {
     "@playwright/test": "1.66.0",

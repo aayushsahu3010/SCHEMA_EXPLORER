@@ -1,3 +1,5 @@
+import {Visualizer} from './Visualizer'
+import {Workflow} from 'lucide-react'
 import {Component,useEffect,useState,useRef,type ReactNode} from 'react'
 import {NavLink,Link,useLocation,useNavigate} from 'react-router-dom'
 import {PanelLeft,LayoutDashboard,Network,Table2,Columns3,Upload,Settings,Layers3,Search,Moon,Sun,ShieldCheck,Database} from 'lucide-react'
@@ -10,7 +12,7 @@ import {Explorer} from './Explorer'
 import type {ImportResult} from '../types'
 import {Overview} from './Overview'
 import {Compare} from './Compare'
-const links=[['Overview','/',LayoutDashboard],['Schema Explorer','/explorer',Network],['Table Catalog','/catalog',Table2],['Column Explorer','/columns',Columns3],['Import Metadata','/import',Upload],['Settings','/settings',Settings]] as const
+const links=[['Overview','/',LayoutDashboard],['Schema Explorer','/explorer',Network],['Table Catalog','/catalog',Table2],['Schema Visualizer','/visualizer',Workflow],['Column Explorer','/columns',Columns3],['Import Metadata','/import',Upload],['Settings','/settings',Settings]] as const
 class Boundary extends Component<{children:ReactNode}>{
 state={error:''}
 static getDerivedStateFromError(e:Error){return {error:e.message}}
@@ -36,7 +38,7 @@ export function Layout(){
 const {data:d,theme,loading,error,compact}=useApp(),{pathname:path}=useLocation()
 const [dark,mode]=useState(false)
 useEffect(()=>{const media=matchMedia('(prefers-color-scheme:dark)');function apply(){const value=theme==='dark'||(theme==='system'&&media.matches);mode(value);document.documentElement.classList.toggle('dark',value)}apply();media.addEventListener('change',apply);return()=>media.removeEventListener('change',apply)},[theme])
-const current=!d&&path==='/'?'/import':path
+const redirect=useNavigate();useEffect(()=>{if(!loading&&!d&&path==='/')redirect('/import',{replace:true})},[d,loading,path,redirect]);const current=!d&&path==='/'?'/import':path
 const page=()=>{if(loading)return <section>Restoring workspace…</section>
 if(current==='/settings')return <Preferences/>
 if(current==='/import')return <ImportMetadata/>
@@ -44,9 +46,10 @@ if(!d)return <section><h2>Import a file to get started</h2><Link to="/import">Im
 if(path==='/')return <Overview d={d}/>
 if(path==='/compare')return <Compare d={d}/>
 if(path==='/explorer')return <Explorer d={d}/>
+if(path==='/visualizer')return <Visualizer d={d}/>
 if(path==='/columns')return <Columns d={d}/>
 return <Catalog d={d}/>}
 return <div className={'shell '+(compact?'compact':'')}><aside><div className="brand"><div className="logo"><Layers3/></div><span>GeoSchema<small>Explorer</small></span></div>
-{[links.slice(0,-1),links.slice(-1)].map((group,i)=><nav className={'nav '+(i?'bottom':'')} key={i}>{!i&&<small>WORKSPACE</small>}{group.map(([label,url,Icon])=><NavLink key={url} title={label} aria-label={label} className={current===url?'active':'link'} to={url}><Icon/><span>{label}</span></NavLink>)}{i===1&&<div className="row muted" style={{padding:11}}>{d?<Database/>:<ShieldCheck/>}<span style={{overflowWrap:'anywhere'}}><small style={{margin:0,letterSpacing:0,fontSize:12}}>{d?<>{d.fileName}<br/>{new Date(d.importedAt).toLocaleString()}</>:'Local processing'}</small></span></div>}</nav>)}</aside>
+{[links.slice(0,-1),links.slice(-1)].map((group,i)=><nav className={'nav '+(i?'bottom':'')} key={i}>{!i&&<small>WORKSPACE</small>}{group.map(([label,url,Icon])=><NavLink key={url} title={label} aria-label={label} className={()=>current===url?'active':'link'} to={url}><Icon/><span>{label}</span></NavLink>)}{i===1&&<div className="row muted" style={{padding:11}}>{d?<Database/>:<ShieldCheck/>}<span style={{overflowWrap:'anywhere'}}><small style={{margin:0,letterSpacing:0,fontSize:12}}>{d?<>{d.fileName}<br/>{new Date(d.importedAt).toLocaleString()}</>:'Local processing'}</small></span></div>}</nav>)}</aside>
 <div className="workspace"><header><button className="plain" aria-label="Toggle sidebar" onClick={()=>{set({compact:!compact});persist({compact:!compact})}}><PanelLeft/></button><Global d={d}/><Link className="primary" to="/import" aria-label="Import metadata" onClick={()=>{if(path==='/import'&&d)window.dispatchEvent(new Event('new-import'))}}><Upload/><span>Import metadata</span></Link><button aria-label="Toggle theme" className="plain" onClick={()=>themeChoice(dark?'light':'dark')}>{dark?<Sun/>:<Moon/>}</button></header>
 <main key={path}>{error&&<div role="alert">{error}</div>}<Boundary key={path}>{page()}</Boundary></main></div></div>}
