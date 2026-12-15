@@ -1,1 +1,1 @@
-declare module 'xlsx/dist/cpexcel.full.mjs'
+declare module "xlsx/dist/cpexcel.full.mjs";
