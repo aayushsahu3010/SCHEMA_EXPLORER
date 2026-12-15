@@ -8,6 +8,8 @@ import {ImportMetadata} from './ImportMetadata'
 import {Catalog,Columns} from './Catalog'
 import {Explorer} from './Explorer'
 import type {ImportResult} from '../types'
+import {Overview} from './Overview'
+import {Compare} from './Compare'
 const links=[['Overview','/',LayoutDashboard],['Schema Explorer','/explorer',Network],['Table Catalog','/catalog',Table2],['Column Explorer','/columns',Columns3],['Import Metadata','/import',Upload],['Settings','/settings',Settings]] as const
 class Boundary extends Component<{children:ReactNode}>{
 state={error:''}
@@ -39,6 +41,8 @@ const page=()=>{if(loading)return <section>Restoring workspace…</section>
 if(current==='/settings')return <Preferences/>
 if(current==='/import')return <ImportMetadata/>
 if(!d)return <section><h2>Import a file to get started</h2><Link to="/import">Import metadata →</Link></section>
+if(path==='/')return <Overview d={d}/>
+if(path==='/compare')return <Compare d={d}/>
 if(path==='/explorer')return <Explorer d={d}/>
 if(path==='/columns')return <Columns d={d}/>
 return <Catalog d={d}/>}

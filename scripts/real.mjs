@@ -1,0 +1,35 @@
+import {chromium,expect} from '@playwright/test'
+import fs from 'node:fs'
+const browser=await chromium.launch({channel:'chrome',headless:true})
+const p=await browser.newPage({viewport:{width:1440,height:900}})
+p.setDefaultTimeout(12000)
+const errors=[]
+p.on('pageerror',e=>errors.push(e.message))
+p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,200))})
+p.on('request',r=>{if(r.method()!=='GET'||!r.url().startsWith('http://localhost:4173/')||r.url().includes('?'))errors.push('unexpected request '+r.method())})
+const txt=t=>p.getByText(t,{exact:true}).first(),click=t=>txt(t).click(),btn=t=>p.getByRole('button',{name:t,exact:true}).first(),nav=t=>p.locator('aside').getByText(t,{exact:true}).click()
+const fixture=n=>'tests/fixtures/'+n+'_TEST_FIXTURE.'
+async function upload(path,drop=false){
+if(await txt('Import another file').isVisible())await click('Import another file')
+await txt('Browse files').waitFor()
+if(drop){
+const dt=await p.evaluateHandle(({bytes,name})=>{const d=new DataTransfer();d.items.add(new File([Uint8Array.from(atob(bytes),c=>c.charCodeAt(0))],name));return d},{bytes:fs.readFileSync(path).toString('base64'),name:path.split('/').pop()})
+await p.locator('.drop').dispatchEvent('drop',{dataTransfer:dt})
+}else await p.locator('input[type=file]').setInputFiles(path)
+await txt('Map headers').last().waitFor()
+await p.locator('.preview').waitFor()
+}
+async function run(){await p.getByRole('button',{name:/Import \d+ rows/}).click();await txt('Import issues').waitFor({timeout:60000})}
+p.on('dialog',d=>d.accept())
+try{
+await p.goto('http://localhost:4173/')
+await txt('Browse files').waitFor()
+await p.screenshot({path:process.env.TEMP+'/geo-home.png'})
+await upload(process.argv[2]);await run()
+const totals=await p.locator('.cards h1').allTextContents();console.log('counts',totals)
+expect(totals.slice(3,7)).toEqual(['5','346','9014','342'])
+await nav('Table Catalog');await p.locator('tbody .cell').first().waitFor()
+await nav('Column Explorer');await p.locator('tbody .cell').first().waitFor()
+await p.reload();await p.locator('tbody .cell').first().waitFor()
+console.log('restore OK')
+}catch(e){throw e}finally{console.log('errors',errors.slice(0,5));await browser.close()}
