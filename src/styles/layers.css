@@ -294,3 +294,110 @@
 .layer-total strong {
   color: var(--ink);
 }
+.layer-table.marked,
+.layer-table.marked:hover {
+  background: var(--soft) !important;
+  border: 2px solid var(--blue);
+  color: var(--blue);
+  opacity: 1;
+  z-index: 4;
+}
+.selection-tools {
+  background: var(--soft);
+  border-radius: 8px;
+  padding: 7px 12px;
+}
+.table-picker label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.table-picker label:hover,
+.table-picker .picker-group {
+  background: var(--soft);
+}
+.table-picker .picker-group {
+  position: sticky;
+  top: 0;
+  font-weight: 600;
+}
+.table-picker input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.empty-layers {
+  position: absolute;
+  top: 40%;
+  width: 100%;
+  text-align: center;
+}
+.column-report {
+  margin: auto;
+  width: min(1140px, 95vw);
+  max-height: 92dvh;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 22px;
+  box-shadow: 0 18px 60px #0003;
+}
+.column-report::backdrop {
+  background: #0d1e3666;
+}
+.column-report .heading {
+  margin-bottom: 12px;
+}
+.column-report summary {
+  color: var(--blue);
+}
+.column-report .included,
+.report-details {
+  max-height: 200px;
+  overflow: auto;
+}
+.report-scroll {
+  overflow: auto;
+  max-height: 48dvh;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.report-scroll td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 7px 10px;
+}
+.report-item {
+  cursor: pointer;
+}
+.report-item button {
+  text-align: left;
+  color: var(--blue);
+  overflow-wrap: anywhere;
+}
+.report-item button[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+.report-details {
+  background: var(--bg);
+  padding: 10px;
+}
+.report-details > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 5px;
+  border-bottom: 1px solid var(--line);
+}
+.report-details strong {
+  min-width: 40%;
+}
+.column-report .tools input {
+  width: 245px;
+}

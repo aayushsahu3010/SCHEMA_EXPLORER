@@ -22,6 +22,9 @@ import {
   Maximize2,
   Search,
   Table2,
+  CheckSquare,
+  Square,
+  FileSpreadsheet,
   X,
 } from "lucide-react";
 import type { ImportResult, TableInfo } from "../types";
@@ -29,6 +32,7 @@ import { connections, inScope, pack, type Scope } from "../services/layers";
 import { model, target } from "../services/selectors";
 import { qualified } from "../services/metadataProcessor";
 import { Filter } from "../components/Grid";
+import { ColumnReport } from "./ColumnReport";
 import "../styles/layers.css";
 
 const modes: Scope[] = ["All connections", "Same layer", "Different layers"];
@@ -59,6 +63,24 @@ export function LayerMap({ d }: { d: ImportResult }) {
     flow = useReactFlow(),
     root = useRef<HTMLDivElement>(null);
   const [drawAll, draw] = useState(false);
+  const [selecting, setSelecting] = useState(false);
+  const [selected, mark] = useState(new Set<TableInfo>());
+  const [hidden, hide] = useState(new Set<TableInfo>());
+  const [report, showReport] = useState(false);
+  function toggleTable(t: TableInfo) {
+    const next = new Set(selected);
+    if (!next.delete(t)) next.add(t);
+    mark(next);
+  }
+  function changeVisibility(next: Set<TableInfo>, keep = false) {
+    reset();
+    go(0);
+    pick("");
+    hide(next);
+    fold(new Set());
+    if (!keep) mark(new Set());
+    setSelecting(false);
+  }
   const canvas = useRef<HTMLCanvasElement>(null);
   const [scope, mode] = useState<Scope>("All connections"),
     [field, pick] = useState(""),
@@ -76,10 +98,11 @@ export function LayerMap({ d }: { d: ImportResult }) {
   );
   const available = useMemo(
     () =>
-      field
-        ? d.tables.filter((t) => t.columns.some((c) => c.name === field))
-        : d.tables,
-    [field, d],
+      d.tables.filter(
+        (t) =>
+          !hidden.has(t) && (!field || t.columns.some((c) => c.name === field)),
+      ),
+    [field, d, hidden],
   );
   const tables = useMemo(
     () => available.slice(page * 500, page * 500 + 500),
@@ -242,6 +265,10 @@ export function LayerMap({ d }: { d: ImportResult }) {
     search("");
   }
   function focus(t: TableInfo) {
+    if (selecting) {
+      toggleTable(t);
+      return;
+    }
     select(t);
     choose(undefined);
     search("");
@@ -314,6 +341,7 @@ export function LayerMap({ d }: { d: ImportResult }) {
             l.positions.map(({ t, x, y }) => (
               <button
                 key={t.id}
+                aria-pressed={selecting ? selected.has(t) : undefined}
                 title={
                   qualified(t) +
                   " · " +
@@ -322,6 +350,7 @@ export function LayerMap({ d }: { d: ImportResult }) {
                 }
                 className={
                   "layer-table nopan nodrag " +
+                  (selected.has(t) ? "marked " : "") +
                   (t === source || t === dest
                     ? "picked"
                     : source
@@ -333,11 +362,22 @@ export function LayerMap({ d }: { d: ImportResult }) {
                         : "")
                 }
                 style={{ left: x - l.x, top: y - l.y }}
-                onClick={() =>
-                  source && neighbors.has(t) ? trace(t) : focus(t)
-                }
+                onClick={(e) => {
+                  if (e.ctrlKey || e.metaKey) {
+                    toggleTable(t);
+                    return;
+                  }
+                  if (source && neighbors.has(t)) trace(t);
+                  else focus(t);
+                }}
               >
-                <Table2 />
+                {selected.has(t) ? (
+                  <CheckSquare />
+                ) : selecting ? (
+                  <Square />
+                ) : (
+                  <Table2 />
+                )}
                 <span>{t.tableName}</span>
                 <small>{counts.totals.get(t) || 0}</small>
               </button>
@@ -420,6 +460,25 @@ export function LayerMap({ d }: { d: ImportResult }) {
             {pairs.length.toLocaleString()} matching pairs
           </small>
         </div>
+        <button
+          className={selecting ? "active" : ""}
+          aria-pressed={selecting}
+          onClick={() => {
+            reset();
+            setSelecting(!selecting);
+          }}
+        >
+          <CheckSquare />
+          {selecting ? "Done selecting" : "Select tables"}
+        </button>
+        <button
+          className="primary"
+          disabled={(selected.size || available.length) < 2}
+          onClick={() => showReport(true)}
+        >
+          <FileSpreadsheet />
+          Column report ({selected.size || available.length})
+        </button>
         <Link className="map-action" to="/visualizer?canvas=1">
           Custom canvas
         </Link>
@@ -434,6 +493,53 @@ export function LayerMap({ d }: { d: ImportResult }) {
           <Maximize2 />
         </button>
       </div>
+      {(selecting || selected.size > 0 || hidden.size > 0) && (
+        <div className="tools selection-tools">
+          <strong>{selected.size} selected</strong>
+          {selecting && (
+            <button
+              disabled={!filtered.length}
+              onClick={() => mark(new Set([...selected, ...filtered]))}
+            >
+              {q ? "Select matches" : "Select page"} ({filtered.length})
+            </button>
+          )}
+          {!!selected.size && (
+            <>
+              <button
+                onClick={() =>
+                  changeVisibility(new Set([...hidden, ...selected]))
+                }
+              >
+                Hide selected
+              </button>
+              <button
+                onClick={() =>
+                  changeVisibility(
+                    new Set(d.tables.filter((t) => !selected.has(t))),
+                    true,
+                  )
+                }
+              >
+                Show only selected
+              </button>
+              <button onClick={() => mark(new Set())}>Clear selection</button>
+            </>
+          )}
+          {!!hidden.size && (
+            <button onClick={() => changeVisibility(new Set())}>
+              Restore all ({hidden.size} hidden)
+            </button>
+          )}
+        </div>
+      )}
+      {report && (
+        <ColumnReport
+          tables={selected.size ? [...selected] : available}
+          fileName={d.fileName}
+          close={() => showReport(false)}
+        />
+      )}
       <div className="tools">
         <div className="scope-switch">
           {modes.map((v) => (
@@ -509,6 +615,11 @@ export function LayerMap({ d }: { d: ImportResult }) {
       </div>
       <div className="layer-body">
         <div className="layer-stage">
+          {!tables.length && (
+            <div className="empty-layers">
+              No visible tables. Restore all or clear the column filter.
+            </div>
+          )}
           <ReactFlow<Diagram>
             nodes={[
               {
@@ -555,7 +666,58 @@ export function LayerMap({ d }: { d: ImportResult }) {
               </button>
             )}
           </div>
-          {q ? (
+          {selecting ? (
+            <>
+              <h2>Choose tables</h2>
+              <small>
+                Check tables here or click them on the diagram. Hiding changes
+                this view only.
+              </small>
+              <div className="layer-list table-picker">
+                {[...Map.groupBy(filtered, (t) => t.schemaName.trim())].map(
+                  ([name, ts]) => {
+                    const checked = ts.every((t) => selected.has(t));
+                    return (
+                      <div key={name}>
+                        <label className="picker-group">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            ref={(el) => {
+                              if (el)
+                                el.indeterminate =
+                                  !checked && ts.some((t) => selected.has(t));
+                            }}
+                            onChange={() => {
+                              const next = new Set(selected);
+                              for (const t of ts) {
+                                if (checked) next.delete(t);
+                                else next.add(t);
+                              }
+                              mark(next);
+                            }}
+                          />
+                          {name} ({ts.length})
+                        </label>
+                        {ts.map((t) => (
+                          <label key={t.id}>
+                            <input
+                              type="checkbox"
+                              aria-label={"Select " + qualified(t)}
+                              checked={selected.has(t)}
+                              onChange={() => toggleTable(t)}
+                            />
+                            {t.tableName}
+                          </label>
+                        ))}
+                      </div>
+                    );
+                  },
+                )}
+                {!filtered.length && <p>No matching tables.</p>}
+              </div>
+            </>
+          ) : q ? (
             <div className="layer-list">
               {filtered.map((t) => (
                 <button key={t.id} onClick={() => focus(t)}>
@@ -578,6 +740,35 @@ export function LayerMap({ d }: { d: ImportResult }) {
                 <Link to={target(source.id)}>Inspect ↗</Link>
               </div>
               <h2>{qualified(source)}</h2>
+              <div className="tools">
+                <button onClick={() => toggleTable(source)}>
+                  {selected.has(source)
+                    ? "Deselect table"
+                    : "Select this table"}
+                </button>
+                <button
+                  onClick={() => {
+                    const next = new Set(selected);
+                    next.delete(source);
+                    mark(next);
+                    reset();
+                    go(0);
+                    hide(new Set([...hidden, source]));
+                  }}
+                >
+                  Hide table
+                </button>
+                {dest && (
+                  <button
+                    onClick={() => {
+                      mark(new Set([source, dest]));
+                      showReport(true);
+                    }}
+                  >
+                    Report this pair
+                  </button>
+                )}
+              </div>
               <small>
                 {links.length} matching tables · Select a pair to trace it
               </small>
