@@ -95,6 +95,7 @@ export function Grid({
   open,
   detail,
   select,
+  actionWidth = 55,
   card,
   highlight,
   paginate = false,
@@ -105,6 +106,7 @@ export function Grid({
   open?: (i: number) => void;
   detail?: (i: number) => ReactNode;
   select?: (i: number) => ReactNode;
+  actionWidth?: number;
   card?: (i: number) => ReactNode;
   highlight?: string;
   paginate?: boolean;
@@ -240,13 +242,17 @@ export function Grid({
               tableLayout: "fixed",
               width: headers.reduce(
                 (s, h) => s + h.getSize(),
-                select || detail ? 55 : 0,
+                select || detail ? actionWidth : 0,
               ),
             }}
           >
             <thead>
               <tr>
-                {(select || detail) && <th style={{ width: 55 }} />}
+                {(select || detail) && (
+                  <th style={{ width: actionWidth }}>
+                    {actionWidth > 55 ? "Connections" : ""}
+                  </th>
+                )}
                 {headers.map((h) => (
                   <th key={h.id} style={{ width: h.getSize() }}>
                     <button

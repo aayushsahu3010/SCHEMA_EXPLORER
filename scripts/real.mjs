@@ -84,6 +84,34 @@ try {
   await p.reload();
   await p.locator("tbody .cell").first().waitFor();
   console.log("restore OK");
+  await click("Shared columns");
+  await txt("All columns").waitFor();
+  await p.getByPlaceholder("Search column names").fill("state_code");
+  await expect(p.locator(".map-action")).toHaveCount(1);
+  await p
+    .locator("tr")
+    .filter({ has: p.getByText("state_code", { exact: true }) })
+    .locator(".map-action")
+    .first()
+    .click();
+  await expect(p.locator(".layer-card")).toHaveCount(12);
+  await expect(p.locator(".layer-card code")).toHaveText(
+    Array(12).fill("state_code"),
+  );
+  await p.getByLabel("Search matching tables").fill("cg_ehv_line");
+  await expect(p.locator(".layer-card")).toHaveCount(2);
+  await p.locator(".layer-card").first().click();
+  await expect(p.locator("tbody tr.active").first()).toContainText(
+    "state_code",
+  );
+  await p.goBack();
+  await p.getByLabel("Shared column", { exact: true }).selectOption("geom");
+  await expect(p.locator(".layer-card")).toHaveCount(150);
+  await click("Next");
+  await click("Next");
+  await expect(p.locator(".layer-card")).toHaveCount(40);
+  console.log("Shared maps OK");
+  expect(errors).toEqual([]);
 } catch (e) {
   throw e;
 } finally {

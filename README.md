@@ -19,7 +19,8 @@ Open the local address printed by Vite. The default development URL is http://lo
 2. Map schema_name and table_name to distinct headers. Optional fields are geometry_column, geometry_type, srid, column_details, created_at and updated_at. Matching ignores case, spaces, underscores and hyphens. Remap unfamiliar names with the dropdowns. An existing mapping is recalled for the same header set.
 3. Review the import report. Repeated table names within a schema merge into one table. Conflicting column variants remain visible. Export issues to CSV. Invalid dates stay unavailable. Use full ISO timestamps to populate the timeline.
 4. Open Overview to filter the catalog from charts. Use Ctrl+K to search globally. In Schema Explorer use / for search, arrows for navigation and Enter to open a table. The inspector includes the original rows and column JSON. Ordinal is the position in the source table, starting at 1. Shift-click headers to sort by more than one field.
-5. Use the catalog to select two to six tables for comparison or add tables to the diagram. In Schema Visualizer, use Shift to select several nodes. Save layout before leaving. Shared attributes are unverified and displayed separately. Column Explorer supports grouped search and shared-column discovery.
+5. Open Schema Visualizer to browse all tables grouped by schema. Switch between Same layer, Different layers and All connections. Click a table, then a match in the right panel to trace the pair and see every shared column. Use Fit all to return. The shared-column dropdown limits the diagram to tables containing that name. Column Explorer also has a Visualize link for each shared name.
+   The separate Custom canvas supports manual placement, Shift selection, saved layouts and image export. Tables added from the catalog go there. Use the catalog to compare two to six tables.
 6. Use Settings for theme preferences and permanent removal of local data. To replace the dataset, start another import and confirm.
 
 Column details may be a JSON array, a name-keyed object or double-encoded JSON. For example
@@ -50,6 +51,8 @@ Processing, search, exports and persistence run in the browser. No credentials, 
 Deploy only dist/ to a static HTTPS host. Use localhost for local offline testing. Vite base is ./ for relative paths. For a specific subpath you can set base to /geoschema/ in vite.config.ts and rebuild. Serve sw.js with revalidation enabled. After the first successful service worker installation the production app can reload offline. Development mode requires Vite. Clearing data deletes the offline cache. Set VITE_WARN_MB before building to change the 50 MB file warning.
 
 ## Known limitations
+
+- A layer in the grouped diagram means a database schema. Shared names are case-sensitive and do not prove foreign keys or matching data. Above 80 pairs the overview summarizes links by default. Draw every pair renders the full set. Above 500 tables, pairs and totals in this view cover the current page. The individual shared-column list pages through all matches.
 
 - The supplied CSV has time fragments instead of complete dates. All 692 values are flagged. Export complete timestamps from the source to enable date calculations.
 - The raw view preserves worksheet values and original JSON text, not workbook styles, formulas or the source file bytes. Other non-UTF-8 encodings may require conversion. Unknown CRS codes stay unidentified.

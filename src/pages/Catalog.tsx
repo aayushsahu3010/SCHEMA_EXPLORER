@@ -189,7 +189,8 @@ export function Columns({
     [local, change] = useState(""),
     [kind, choose] = useState(""),
     [group, groupBy] = useState(""),
-    [shared, discover] = useState(false);
+    shared = !table && get("shared") === "yes";
+  const discover = (v: boolean) => update("shared", v ? "yes" : "");
   const search = table ? local : get("search"),
     q = useDelay(search),
     type = table ? kind : get("type");
@@ -312,6 +313,19 @@ export function Columns({
       {shared ? (
         <Grid
           rows={common}
+          actionWidth={140}
+          select={(i) => (
+            <Link
+              className="map-action"
+              to={
+                "/visualizer?" +
+                new URLSearchParams({ column: common[i].Column })
+              }
+              title="Map all tables with this column across every schema"
+            >
+              Visualize →
+            </Link>
+          )}
           open={(i) => {
             change("");
             discover(false);

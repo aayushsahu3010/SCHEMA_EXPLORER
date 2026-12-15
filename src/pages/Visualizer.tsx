@@ -23,6 +23,8 @@ import { count, qualified } from "../services/metadataProcessor";
 import { read, save } from "../services/storage";
 import { useApp, memory } from "../stores/app";
 import { Filter } from "../components/Grid";
+import { SharedMap } from "./SharedMap";
+import { LayerMap } from "./LayerMap";
 type Box = Node<
   { table: TableInfo; small: boolean; color: string; match: boolean },
   "table"
@@ -88,6 +90,15 @@ const NodeView = memo(function NodeView({
 });
 const nodeTypes = { table: NodeView };
 export function Visualizer({ d }: { d: ImportResult }) {
+  const [params] = useSearchParams();
+  const column = params.get("column");
+  if (column) return <SharedMap key={column} d={d} column={column} />;
+  if (!params.has("canvas") && !params.has("add"))
+    return (
+      <ReactFlowProvider>
+        <LayerMap d={d} />
+      </ReactFlowProvider>
+    );
   return (
     <ReactFlowProvider>
       <Canvas d={d} />
@@ -234,7 +245,7 @@ function Canvas({ d }: { d: ImportResult }) {
         loaded(true);
         if (params.has("add")) {
           add(selected, saved);
-          change({}, { replace: true });
+          change({ canvas: "1" }, { replace: true });
         } else fit();
       });
     return () => {
@@ -296,6 +307,12 @@ function Canvas({ d }: { d: ImportResult }) {
     <div ref={ref} className="canvas">
       <div className="heading">
         <h1>Schema Visualizer</h1>
+        <Link className="map-action" to="/visualizer">
+          All layers
+        </Link>
+        <Link className="map-action" to="/columns?shared=yes">
+          Map shared columns →
+        </Link>
         <span>{nodes.length} / 500 tables</span>
         <button
           onClick={() =>

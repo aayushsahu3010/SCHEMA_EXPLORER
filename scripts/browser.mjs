@@ -101,6 +101,7 @@ try {
     await wait("custom");
     console.log("missing values, parse warning and custom properties");
     await nav("Schema Visualizer");
+    await click("Custom canvas");
     for (const id of ["a.encoded", "area_0.layer_0"])
       await p.getByLabel("Add table", { exact: true }).selectOption(id);
     await loc(".react-flow__edge").waitFor();
