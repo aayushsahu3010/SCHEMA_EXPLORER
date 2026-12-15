@@ -1,4 +1,4 @@
-import { chromium, expect } from "@playwright/test";
+﻿import { chromium, expect } from "@playwright/test";
 import fs from "node:fs";
 const browser = await chromium.launch({ channel: "chrome" });
 const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -78,6 +78,28 @@ try {
     }
     await upload("edge_cases");
     await click("Export CSV");
+    await click("a.broken");
+    await p.locator("main").getByText("Overview", { exact: true }).click();
+    await p
+      .getByText(/Not available/)
+      .first()
+      .waitFor();
+    await click("Raw Metadata");
+    await loc("main [role=alert]").waitFor();
+    await nav("Table Catalog");
+    await click("encoded");
+    await p
+      .getByRole("button", { name: "Columns", exact: true })
+      .first()
+      .click();
+    await p
+      .getByRole("button", { name: /custom/ })
+      .first()
+      .waitFor();
+    await click("Raw Metadata");
+    await p.locator(".raw").getByText("Expand all").click();
+    await wait("custom");
+    console.log("missing values, parse warning and custom properties");
     await nav("Schema Visualizer");
     for (const id of ["a.encoded", "area_0.layer_0"])
       await p.getByLabel("Add table", { exact: true }).selectOption(id);
@@ -109,6 +131,13 @@ try {
   await click("Clear all");
   await wait("10 results");
   console.log("chart and catalog");
+  await click("Card view");
+  await loc("main section a").waitFor();
+  await click("List view");
+  await nav("Column Explorer");
+  await click("Shared columns");
+  await wait("Different types");
+  await nav("Table Catalog");
   await p.locator("tbody input").nth(0).check();
   await p.locator("tbody input").nth(1).check();
   await click("Compare");
@@ -137,6 +166,8 @@ try {
   await p.mouse.down();
   await p.mouse.move(pane.x + 65, pane.y + 40, { steps: 5 });
   await p.mouse.up();
+  await loc(".react-flow__controls-zoomout").click();
+  await p.waitForTimeout(400);
   await loc(".react-flow__controls-zoomin").click();
   await loc(".react-flow__controls-fitview").click();
   await click("Save layout");
@@ -166,7 +197,7 @@ try {
   await wait("Illustration of the geometry type. Not actual data.");
   await click("Raw Metadata");
   await wait("Original row");
-  await click("Columns");
+  await p.getByRole("button", { name: "Columns", exact: true }).first().click();
   await loc("tbody .cell").waitFor();
   await p.getByPlaceholder("Search schemas, tables, columns…").fill("unique_5");
   await loc(".search .popup a").waitFor();
